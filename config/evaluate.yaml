@@ -1,0 +1,32 @@
+# Table 1 -- zero-shot evaluation on TechMB (947 QA pairs over 180 drawings).
+# One run produces all three views: accuracy per question, per task type, and the
+# error breakdown. Render them with `python report.py`.
+
+model: Qwen3.5-4B
+# SmolVLM2 | InternVL2.5-8B | InternVL2-4B   (reproduction arm, <=8B, the paper's class)
+# Qwen3.5-4B | Qwen3.6-27B | Gemma-4-E2B | Gemma-4-31B   (scale arm, reported separately)
+
+backend: batched
+# perrow   batch=1, resumable from results/<model>.json -- use for the 27B/31B runs
+# batched  the fast transformers path; no resume
+# vllm     fastest, but needs the RL venv (torch 2.11), not the eval venv
+
+device: cuda
+match_mode: paper      # lenient | strict | paper -- protocol gap 3, docs/protocol.md
+max_new_tokens: 2048   # a stop bound, not a decoding parameter; the model's EOS ends generation
+no_think: true         # Qwen3.5/3.6 answer directly instead of emitting a <think> span
+escaped: false         # true = load the released strings with escape sequences left in
+seed: 42
+output_dir: results
+limit: null            # strided subset for a pipeline check, e.g. 20
+
+# backend: batched
+batch_size: 16
+
+# backend: vllm
+chunk: 128
+max_model_len: 16384
+gpu_mem: 0.90
+
+# InternVL only -- dynamic-tiling cap. null keeps the models.py default of 12.
+max_tiles: null

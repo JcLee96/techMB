@@ -1,0 +1,58 @@
+# TechMB reproduction dependencies -- fully pinned.
+#
+# Every version below is the exact one that produced the numbers in RESULTS.md,
+# so `pip install -r requirements.txt` (or a `docker build`) reconstructs that
+# same software stack on any machine. Direct dependencies only: this is a
+# curated, readable list, not a `pip freeze` (a freeze of the dev venv also
+# drags in Jupyter and unrelated projects). If you need a byte-identical
+# transitive lock too, run `pip-compile` (pip-tools) against this file inside a
+# clean venv.
+#
+# The two reproduction models (SmolVLM2, InternVL2.5-8B) run through the pip
+# transformers stack rather than vendored source. That is deliberate: the goal
+# for them is to reproduce the paper's numbers, not to modify the architecture,
+# and the pip package is what the paper's own tooling (VLMEvalKit) would have
+# used. Pinning it means a transformers upgrade cannot silently change a result.
+
+# torch/torchvision are the CUDA 12.8 builds (the +cu128 local version), which
+# live on PyTorch's own index, not PyPI. The extra index is REQUIRED or pip
+# cannot find the +cu128 wheels. torch bundles its own CUDA libraries, so it
+# runs on any host with a recent enough NVIDIA driver regardless of the system
+# CUDA -- the driver is the only host-side requirement (see README section 8).
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.8.0+cu128
+torchvision==0.23.0+cu128
+
+transformers==5.14.1
+datasets==5.0.0
+huggingface_hub==1.24.0
+pillow==10.3.0
+
+# numpy 1.x, not 2.x: this is what the run used. Pinned defensively because the
+# 1.x/2.x boundary is a common source of silent behaviour changes in the stack.
+numpy==1.26.4
+
+# SmolVLM2's processor imports this at construction time and raises without it.
+num2words==0.5.14
+
+# InternVL2.5 loads its tokenizer with use_fast=False. PIN THE VERSION: 0.2.2
+# rejects InternVL's tokenizer.model with "piece must not include null
+# character" -- a regression, not a corrupt download (the file matches the
+# published hash). 0.2.0 loads it fine, vocab 92544.
+sentencepiece==0.2.0
+
+# Required by InternVL's remote modeling code.
+timm==1.0.28
+einops==0.8.2
+
+# Reads config/*.yaml in the entry points at the repo root. Listed explicitly
+# because the code now imports it directly; transformers and huggingface_hub
+# already pull in this exact version, so naming it here pins what was already
+# resolved rather than adding anything to the environment.
+pyyaml==6.0.1
+
+# NOTE: `accelerate` is intentionally NOT listed. models.py loads every model
+# with an explicit `.to(device)` and deliberately avoids device_map="auto" (it
+# would silently offload to CPU on a tight fit and turn an OOM into a 10x
+# slowdown), so accelerate is never imported -- and it is absent from the venv
+# that produced RESULTS.md. Adding it would drift the environment from the run.

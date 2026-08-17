@@ -1,0 +1,20 @@
+# Keep the build context small and the image reproducible: everything here is
+# either large, git-ignored, machine-specific, or rebuilt at run time. It mirrors
+# .gitignore -- the image carries source, not artifacts.
+.git/
+weights/
+third_party/
+data/
+cache/
+wandb/
+results/
+*.log
+
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+venv/
+.venv/
+
+# 549K PDF of the paper -- not needed to run anything.
+techMB.pdf

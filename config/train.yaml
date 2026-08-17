@@ -1,0 +1,46 @@
+# Table 3 -- GRPO training on MechVQA, then evaluation of the adapter on TechMB.
+# Values below are the ones that produced the A2 run (rl-runs/train/Qwen3_5-4B-tb-grpo-r64).
+# REQUIRES THE RL ENVIRONMENT (torch 2.11), not the eval environment -- see README.
+
+arm: A2
+# A1  MechVQA as released (free-form prose references), graded token/number F1 reward.
+#     The reward and the report scorer are different functions, and that gap is what
+#     cost OCR accuracy -- see the table at the end of README.md.
+# A2  MechVQA relabelled into TechMB format, reward = techmb.scoring.score_row at
+#     match_mode=paper, i.e. the exact function the evaluation grades with. The
+#     relabelled set itself is not released; point --src at your own conversion.
+
+model: Qwen3.5-4B
+
+# LoRA. alpha tracks r at a fixed 4:1 ratio -- sweeping r with a constant alpha
+# would change the effective scale alpha/r at the same time as the rank.
+lora_r: 64
+lora_alpha: 256
+lora_dropout: 0.05
+train_vision: true     # adapt the vision tower too; refuses to start if 0 modules match
+
+lr: 1.0e-5
+beta: 0.02             # KL coefficient
+epochs: 0.6
+warmup_steps: 10
+num_generations: 8
+batch_size: 2
+grad_accum: 4
+max_completion_length: 768
+temperature: 1.0
+top_p: 1.0
+seed: 42
+
+# Pre-resized image cache. Building it first is not optional: resizing inside the
+# training loop pays for it on every step. `python prepare_data.py --cache-images 8`
+image_cache: null       # default: <workspace>/mechvqa-cache/8mp
+
+eval_steps: 104
+save_steps: 104
+
+# Adapter evaluation, after training. paper/2048 matches the zero-shot run the
+# adapter is compared against -- a different regime is a different generation pass,
+# not a rescore.
+eval_match_mode: paper
+eval_max_new_tokens: 2048
+eval_batch_size: 16

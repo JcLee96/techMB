@@ -1,0 +1,21 @@
+# Large, redownloadable, or machine-specific. Pin provenance in models.lock.yaml
+# instead of committing the bytes.
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+venv/
+.venv/
+
+weights/
+third_party/
+data/
+cache/
+wandb/
+*.log
+
+# Run outputs. This branch carries the code that produces them, not the numbers:
+# evaluate.py, train_grpo.py and report.py all write here, and what they write
+# depends on the GPU and the weights you ran them against. The table at the end
+# of README.md is this repo's own run, quoted rather than committed.
+results/
+rl-runs/

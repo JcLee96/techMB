@@ -1,0 +1,103 @@
+# Pinned model source code and pretrained weights.
+#
+#   python download_weights.py       # download weights at these pins
+#
+# Sources are cloned into third_party/ and weights into weights/, both
+# git-ignored: they are large, redownloadable, and pinned by this file anyway.
+#
+# WHY VENDOR THE SOURCE AT ALL: the two large models are cloned from GitHub
+# rather than driven through a hosted API so their internals stay editable --
+# the point is to be able to change the architecture later, which an API
+# forecloses. The small models load through transformers (InternVL ships its
+# modeling code as remote code alongside the weights, so it is editable in
+# weights/InternVL2_5-8B/ the same way).
+
+sources:
+  qwen3_6:
+    repo: https://github.com/QwenLM/Qwen3.6.git
+    commit: 0886e34
+    license: Apache-2.0
+    provides: [Qwen3.6-27B]
+    # Qwen3.6 (2026-04) SUPERSEDES Qwen3-VL. Its README states the vision track
+    # was folded into the base model: "Unified Vision-Language Foundation:
+    # Early fusion training on trillions of multimodal tokens ... outperforms
+    # Qwen3-VL models across reasoning, coding, agents, and visual
+    # understanding benchmarks." So there is no separate -VL checkpoint to use;
+    # the base model takes images. Verified against the repo README, not a blog.
+    notes: text+vision, early fusion; sizes are 27B dense and 35B-A3B MoE only
+
+  gemma:
+    repo: https://github.com/google-deepmind/gemma.git
+    commit: 09e7b48
+    license: Apache-2.0
+    provides: [Gemma-4-31B]
+    # Gemma 4 (2026-04) is natively multimodal across text, images and video.
+    notes: sizes E2B, E4B, 12B, 26B-A4B (MoE), 31B dense
+
+weights:
+  # ── the paper's own class: small open-weight VLMs (<=8B) ─────────────────
+  # These two are what the TechMB paper actually benchmarked against, so they
+  # are the reproduction arm. The paper's premise is "desktop" VLMs that can be
+  # embedded in a CAD application.
+  InternVL2_5-8B:
+    hf_repo: OpenGVLab/InternVL2_5-8B
+    snapshot: true
+    params_b: 8
+    license: MIT
+    arm: reproduction
+
+  InternVL2-4B:
+    hf_repo: OpenGVLab/InternVL2-4B
+    snapshot: true
+    params_b: 4
+    license: MIT
+    arm: reproduction
+
+  SmolVLM2-2.2B-Instruct:
+    hf_repo: HuggingFaceTB/SmolVLM2-2.2B-Instruct
+    snapshot: true
+    params_b: 2.2
+    license: Apache-2.0
+    arm: reproduction
+
+  # ── scale-effect arm: largest that fits one A100 80GB ────────────────────
+  # NOT comparable to the paper's numbers -- it capped models at 8B on purpose.
+  # Reported separately. The question these answer is the one the paper leaves
+  # open: does the failure on manufacturing reasoning survive scale?
+  #
+  # Both are bf16 dense. Sized so weights plus KV cache plus the activation
+  # cost of tiling a 4678x3308 drawing still fit in 80GB:
+  #   Qwen3.6-27B   ~54GB weights, ~18GB headroom
+  #   Gemma-4-31B   ~62GB weights, ~10GB headroom   <- tight, may need fallback
+  # Qwen3.6-35B-A3B (~70GB) was rejected: too little headroom for the image
+  # token count these drawings produce.
+  Qwen3.6-27B:
+    hf_repo: Qwen/Qwen3.6-27B
+    snapshot: true
+    params_b: 27
+    license: Apache-2.0
+    arm: scale
+
+  gemma-4-31b-it:
+    hf_repo: google/gemma-4-31b-it
+    snapshot: true
+    params_b: 31
+    license: Apache-2.0
+    arm: scale
+    # If this OOMs on the full-resolution drawings, fall back to
+    # google/gemma-4-26b-a4b-it (MoE, ~52GB, 4B active) rather than
+    # downscaling the image -- the title-block text is the task.
+    fallback: google/gemma-4-26b-a4b-it
+
+  gemma-4-E2B-it:
+    hf_repo: google/gemma-4-E2B-it
+    snapshot: true
+    # HF API safetensors metadata (2026-08-05): total 5,123,178,051 params ->
+    # 5.12. NOT the same number as the "E2B" name: like Gemma 3n's E2B/E4B,
+    # that branding is an "effective" (active-compute) parameter count under
+    # Per-Layer Embedding caching, not the on-disk total this repo's other
+    # params_b entries measure (verified the same way against InternVL2-4B's
+    # 4.15B -> params_b: 4 for consistency).
+    params_b: 5.12
+    license: Apache-2.0
+    arm: scale

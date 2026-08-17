@@ -1,0 +1,28 @@
+# Conda path to the EVALUATION environment (Tables 1, 2, and the scoring half of 3).
+#
+#     conda env create -f environment.yml
+#     conda activate techmb
+#
+# Conda supplies python and the CUDA runtime; every research package still comes
+# from requirements.txt, so this environment and the pip/Docker ones install the
+# same pinned versions rather than two lists that can drift apart.
+#
+# TRAINING AND SERVING DO NOT GO HERE. vLLM pins torch 2.11 and the evaluation
+# stack is fixed at torch 2.8 -- the versions that produced results/*.json. Build
+# that one separately:
+#
+#     conda create -n techmb-rl python=3.12 -y && conda activate techmb-rl
+#     pip install -r requirements-rl.txt
+#
+# rl/env.sh explains why the split is not negotiable.
+name: techmb
+
+channels:
+  - conda-forge
+
+dependencies:
+  - python=3.12
+  - pip
+  - git
+  - pip:
+      - -r requirements.txt
